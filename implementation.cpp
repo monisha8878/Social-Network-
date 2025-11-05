@@ -22,7 +22,51 @@ string lower(string i){
     transform(i.begin(), i.end(), i.begin(), ::tolower);
     return i;
 }
+void menu(){
+    
+cout << "------------------------------ WELCOME TO SOCIAL NETWORK ------------------------------" << endl;
+cout << "========================================================================================" << endl;
+cout << "=============================== AVAILABLE MENU OPERATIONS ==============================" << endl;
+cout << endl;
 
+cout << "  ADD_USER <USERNAME>" << endl;
+cout << "    -> Create your account on SocialNet!" << endl;
+cout << "       An empty profile will be created for you with 0 posts and 0 friends." << endl;
+cout << "       NOTE: Usernames are NOT case-sensitive — 'elsa' and 'ELSA' refer to the same user." << endl;
+cout << endl;
+
+cout << "  ADD_FRIEND <USERNAME1> <USERNAME2>" << endl;
+cout << "    -> Connect two users as friends." << endl;
+cout << endl;
+
+cout << "  LIST_FRIENDS <USERNAME>" << endl;
+cout << "    -> Displays all your existing friends." << endl;
+cout << endl;
+
+cout << "  SUGGEST_FRIENDS <USERNAME> <N>" << endl;
+cout << "    -> Suggests up to N potential friends based on mutual connections." << endl;
+cout << endl;
+
+cout << "  DEGREES_OF_SEPARATION <USERNAME1> <USERNAME2>" << endl;
+cout << "    -> Display the number of connections separating two users." << endl;
+cout << endl;
+
+cout << "  ADD_POST <USERNAME> \"<CONTENT>\"" << endl;
+cout << "    -> Add a new post!" << endl;
+cout << "       The post will automatically store your system's local time as the timestamp." << endl;
+cout << endl;
+
+cout << "  OUTPUT_POSTS <USERNAME> <N>" << endl;
+cout << "   -> Displays your latest N posts in reverse chronological order." << endl;
+cout << endl;
+
+cout << "  END" << endl;
+cout << "    -> Exit the program safely." << endl;
+cout << endl;
+
+    // Continue with your interactive command loop here
+    // ...
+}
 class User; //forward dec 
  
 struct postNode{
@@ -54,10 +98,10 @@ struct postNode{
 
 };
 class userPosts{
-    private: 
-    
     friend class User;
     friend class SocialNet;
+    private: 
+       
     postNode* root; 
     int getHeight(postNode* N){
       
@@ -112,6 +156,12 @@ class userPosts{
         }
         return X;
     }
+     void deleteTree(postNode* node) {
+        if (!node) return;
+        deleteTree(node->left);
+        deleteTree(node->right);
+        delete node;
+    }
     
     public: 
     postNode* insertPost(postNode* root,string content,int time){
@@ -145,6 +195,9 @@ class userPosts{
         
     }
     userPosts():root(nullptr){} //constructor 
+    ~userPosts() {
+        deleteTree(root);
+    }
 };
 
 
@@ -156,7 +209,9 @@ class User{
     vector <User*> friends; //not case sensitive;
     // userposts implementations
     void outputPosts(string username,int n){
-       if(n<=0) cout<<"Please enter Valid number of posts"<<endl;
+       if(n<=0){ 
+        cout<<"Please enter Valid number of posts"<<endl;
+        return;}
        vector <postNode*> in; 
        posts.revinorder(this->posts.root,in);
 
@@ -251,33 +306,51 @@ class SocialNet{
     }
     public:
     void addUser(string username){
+        username=lower(username);
+        if (name_map.find(username) != name_map.end()) {
+        cout << "The username '" << username << "' already exists. Please choose a different username." << endl;
+        return;
+        }
+
         User* user1= new User(username);
         graph.insert({user1,{}});
         name_map.insert({username,user1});
         calculateDegreesForUser(username);
+    
+    
         cout<<username<<" Successfully added to Social Network."<<endl;
     }
     void addFriend(string username1,string username2){
+
+
          if(name_map.find(username1) == name_map.end()||name_map.find(username2)==name_map.end()) {
-            cout<< "One or all of the usernames are not incorrect. Verify each username ."<<endl;
+            cout<< "One or all of the usernames is/are incorrect. Verify each username ."<<endl;
             return;
          }
     
         User* user1= name_map[username1];
         User* user2= name_map[username2];
-        
+        if(find(graph[user1].begin(), graph[user1].end(),(user2))!=graph[user1].end())
+        {cout<<"Users are already friends"<<endl;
+            return;}
+        if(find(graph[user2].begin(), graph[user2].end(),(user1))!=graph[user2].end())
+        {cout<<"Users are already friends"<<endl;
+            return;}
+
         graph[user1].push_back(user2);  
         graph[user2].push_back(user1);
-        cout<<"Frienship established between "<<username1<<" and "<< username2 <<" successfully."<<endl;
+        cout<<"Friendship established between "<<username1<<" and "<< username2 <<" successfully."<<endl;
     }
     void listFriends(string username){
+   
+
         vector <string> friends;
         if(name_map.find(username)==name_map.end()){
             cout<<"No user found. "<<endl; 
             return;
         }
         cout<<"-----------------------------------------"<<endl;
-        cout<<"Friends of "<< username<< "are : "<<endl;
+        cout<<"Friends of "<< username<< " are : "<<endl;
         User* user1=name_map[username];
         for(auto i : graph[user1]){
             friends.push_back(i->username);
@@ -292,7 +365,9 @@ class SocialNet{
         }
         cout<<"--------------------------------------"<<endl;
     }
-void suggestFriend(string username, int N){
+    void suggestFriend(string username, int N){
+    
+
     depmap[username].clear();
     if(name_map.find(username)==name_map.end()){
     cout<<"No user found. "<<endl; 
@@ -333,26 +408,37 @@ void suggestFriend(string username, int N){
 
 
 
-    cout<<"------------------------------------------------------------"<<endl;
+    //cout<<"------------------------------------------------------------"<<endl;
 }
     void degreesOfSeperation(string username1, string username2){
+    
+
         if(name_map.find(username1)==name_map.end()||name_map.find(username2)==name_map.end()){
             cout<<"Enter Valid Usernames."<<endl;
+            return;
         }
         updateAllDegrees();
         cout<<"Degree of seperation of the 2 users are : "<< depmap[username1][username2]<<endl;
     }
 
     void insertPost(string username, string content, int time) {
+    
+    
     if (name_map.find(username) == name_map.end()) {
         cout << "No user found." << endl;
         return;
     }
     User* user = name_map[username];
-    user->posts.root = user->posts.insertPost(user->posts.root, content, time);
-    cout << "Post added for " << username << " at time " << time << endl;
+    user->posts.root = user->posts.insertPost(user->posts.root, content, time); 
+    time_t timestamp = time;
+        struct tm* timeinfo = localtime(&timestamp);
+        char buffer[80];
+        strftime(buffer, 80, "%Y-%m-%d %H:%M:%S", timeinfo);
+        
+    cout << "Post added for " << username << " at time " << buffer << endl;
     }
     void outputPosts(string username, int n) {
+   
     if (name_map.find(username) == name_map.end()) {
         cout << "No user found." << endl;
         return;
@@ -364,8 +450,9 @@ void suggestFriend(string username, int N){
 
 };
 
-
 int main(){
+    menu();
+
     cout << "Enter commands (type END to finish):\n";
 
     SocialNet sn; 
@@ -378,89 +465,131 @@ int main(){
         ss >> command;
         
         if (command == "ADD_USER") {
+            cout<<"====================================="<<endl;
+
             string username;
             ss >> username;
             username=lower(username);
-            if(username.empty()) cout<<"No user entered"<<endl;
+            if(username.empty()) {cout<<"No user entered"<<endl;continue;}
             sn.addUser(username);
+            cout<<"====================================="<<endl;
+
         }
         else if (command=="ADD_FRIEND"){
+            cout<<"====================================="<<endl;
+
             string username1; 
             ss>>username1; 
             string username2; 
             ss>>username2;
             username1=lower(username1);
             username2=lower(username2);
-            if(username1.empty()||username2.empty())cout<<"Invalid Input. Try again."<<endl;
-            if((username1)==(username2))cout<<"Invalid friendship from user to themself. Try again."<<endl;
+            if(username1.empty()||username2.empty()){cout<<"Invalid Input. Try again."<<endl; continue;}
+            if((username1)==(username2)){cout<<"Invalid friendship from user to themself. Try again."<<endl; continue;}
             sn.addFriend(username1,username2);
+            cout<<"====================================="<<endl;
+
         }
         else if (command == "LIST_FRIENDS") {
-                string username; 
-                ss>>username;
-                username=lower(username); 
-                if(username.empty()) cout<<"No user entered"<<endl;
+            cout<<"====================================="<<endl;
 
-                sn.listFriends(username);
+            string username; 
+            ss>>username;
+            username=lower(username); 
+            if(username.empty()) {cout<<"No user entered"<<endl; continue;}
+
+            sn.listFriends(username);
+            cout<<"====================================="<<endl;
+
         }
         else if (command == "SUGGEST_FRIENDS") {
-                string username;
-                ss >> username;
-                username=lower(username);
-                if(username.empty()) cout<<"No user entered"<<endl;
+            cout<<"====================================="<<endl;
 
-                int N;
-                ss>>N;          
-                sn.suggestFriend(username,N);
+            string username;
+            ss >> username;
+            username=lower(username);
+            if(username.empty()) {cout<<"No user entered"<<endl;continue;}
+
+            int N;
+            ss>>N;          
+            sn.suggestFriend(username,N);
+            cout<<"====================================="<<endl;
+
         }
         else if (command == "DEGREES_OF_SEPERATION") {
+            cout<<"====================================="<<endl;
+
             string username1; 
             ss>>username1; 
             string username2;
             ss>>username2; 
             username1=lower(username1);
             username2=lower(username2);
-            if(username1.empty()||username2.empty())cout<<"Invalid Input. Try again."<<endl;
+            if(username1.empty()||username2.empty()){cout<<"Invalid Input. Try again."<<endl; continue;}
+
 
             sn.degreesOfSeperation(username1,username2); 
+            cout<<"====================================="<<endl;
+
 
         }
-        else if (command == "ADD_POST") {
-            string username;
-            ss>>username;
-            username=lower(username);
-            if(username.empty()) cout<<"No user entered"<<endl;
-
-            string content; 
-            size_t first = line.find("\"");
-            size_t last = line.rfind("\"");
-            if (first != string::npos && last != string::npos && last > first) {
-                string content = line.substr(first + 1, last - first - 1);
-                int time = getCurrentTime();
-                
-                sn.insertPost(username, content, time);
-            } else {
-                cout << "Invalid format. Use: ADD_POST <username> \"content\"" << endl;
-            }
+    else if (command == "ADD_POST") {
+        cout << "=====================================" << endl;
+        string username;
+        ss >> username;
+        username = lower(username);
+        if (username.empty()) {
+            cout << "No user entered." << endl;
+            cout << "=====================================" << endl;
+            continue;
         }
+        size_t first = line.find("\"");
+        size_t last = line.rfind("\"");
+
+        
+        if (first == string::npos || last == string::npos || last <= first) {
+            cout << "Invalid format. Use: ADD_POST <username> \"content\"" << endl;
+            cout << "=====================================" << endl;
+            continue;
+        }
+        string content = line.substr(first + 1, last - first - 1);
+        if (content.empty()) {
+            cout << "Post content cannot be empty. Please provide some text inside quotes." << endl;
+            cout << "=====================================" << endl;
+            continue;
+        }
+
+        int time = getCurrentTime();
+        sn.insertPost(username, content, time);
+
+        cout << "=====================================" << endl;
+    }
 
         
         else if (command == "OUTPUT_POSTS") {
+            cout<<"====================================="<<endl;
+
             string username; 
             ss>>username; 
             username=lower(username);
-            if(username.empty()) cout<<"No user entered"<<endl;
+            if(username.empty()){ cout<<"No user entered"<<endl;continue;}
 
             int N; 
             ss>>N;
-            sn.outputPosts(username,N); 
+            sn.outputPosts(username,N);
+            cout<<"====================================="<<endl;
+
         }
         else if (command=="END"){
             //ENDS THE PROGRAM 
             break;
         }
         else {
+            cout<<"====================================="<<endl;
+
             cout << "Unknown command: " << command << endl;
+            cout<<"====================================="<<endl;
+
         }
 
     }
